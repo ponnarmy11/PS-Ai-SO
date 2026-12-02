@@ -54,7 +54,10 @@ export default {
         target_langs: input.target_langs,
         export_options: input.export_options,
         voice_cloning: input.voice_cloning !== false,
-        num_speakers: Number.isInteger(input.num_speakers) ? input.num_speakers : 1,
+        ...(Number.isInteger(input.num_speakers) && input.num_speakers > 0 ? { num_speakers: input.num_speakers } : {}),
+        ...(typeof input.register === "string" && ["formal","common-indic","classic-colloquial","modern-colloquial","academic","auto"].includes(input.register) ? { register: input.register } : {}),
+        ...(typeof input.model_tier === "string" && ["plus","lite","auto"].includes(input.model_tier) ? { model_tier: input.model_tier } : {}),
+        disable_watermark: input.disable_watermark === true,
         job_name: typeof input.job_name === "string" ? input.job_name.slice(0, 120) : "PS AI Studio Sarvam dubbing",
         editor_flow: false
       };
