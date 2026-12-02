@@ -116,8 +116,10 @@ export default {
     }
     if (parts[0] !== "v1") return json({ error: "Not found" }, 404);
 
-    const falKey = getFalKey(request);
-    if (!falKey) return json({ error: "Missing user fal API key. Send Authorization: Bearer <FAL_KEY>." }, 401);
+    // Sarvam uses the server-side SARVAM_API_KEY secret; it must not require a user fal.ai key.
+    const isSarvamDubbing = parts[1] === "dubbing";
+    const falKey = isSarvamDubbing ? null : getFalKey(request);
+    if (!isSarvamDubbing && !falKey) return json({ error: "Missing user fal API key. Send Authorization: Bearer <FAL_KEY>." }, 401);
 
     // Keep the original Seedance routes compatible.
     if (parts[1] === "seedance") {
