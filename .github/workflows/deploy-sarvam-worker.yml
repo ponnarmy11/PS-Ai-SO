@@ -2,6 +2,12 @@ name: Deploy PS AI Studio Sarvam Worker
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/sarvam-worker/**"
+      - ".github/workflows/deploy-sarvam-worker.yml"
 
 permissions:
   contents: read
