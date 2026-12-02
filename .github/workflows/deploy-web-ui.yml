@@ -23,6 +23,8 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: node --check web/app.js
+      - name: Check Worker JavaScript syntax
+        run: node --check backend/seedance-worker/src/index.js
       - name: Check required web files
         run: test -s web/index.html && test -s web/styles.css && test -s web/app.js
 
