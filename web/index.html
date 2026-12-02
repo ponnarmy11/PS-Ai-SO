@@ -16,6 +16,7 @@
     <aside class="sidebar">
       <button class="nav active" data-tab="create">✦ <span>Create</span></button>
       <button class="nav" data-tab="history">◷ <span>History</span></button>
+      <button class="nav" data-tab="dubbing">🎙 <span>AI Dubbing</span></button>
       <div class="side-note"><b>VIDEO STUDIO</b><p>Generate videos from a prompt or a reference image.</p></div>
       <div class="side-footer">PS AI STUDIO · WEB</div>
     </aside>
@@ -56,6 +57,38 @@
             <div id="errorState" class="error-state hidden"><b>Generation failed</b><p id="errorText"></p><button id="retry" class="secondary-btn">Try again</button></div>
             <div id="videoState" class="video-state hidden"><video id="resultVideo" controls playsinline></video><div class="video-actions"><a id="downloadVideo" class="secondary-btn" download="ps-ai-studio-video.mp4">↓ Download video</a><button id="newVideo" class="secondary-btn">New generation</button></div></div>
             <div class="result-tip"><b>Note</b><span>2 seconds is not available on every model. The duration list follows each model's supported range.</span></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="dubbingView" class="hidden">
+        <div class="page-heading"><div><p class="eyebrow">SARVAM AI WORKSPACE</p><h1>AI Dubbing</h1><p class="muted">Translate video or audio while preserving the original speakers’ voices.</p></div><span class="pill">● SARVAM API</span></div>
+        <div class="studio-grid">
+          <section class="panel composer">
+            <div class="section-title"><span>01</span><div><h2>Dubbing setup</h2><p>Upload media and choose languages.</p></div></div>
+            <label class="field-label" for="dubFile">VIDEO / AUDIO FILE</label>
+            <input id="dubFile" type="file" accept="video/mp4,video/quicktime,video/x-matroska,video/webm,video/x-msvideo,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,.mkv,.mp3,.m4a,.wav,.mp4,.mov,.webm,.avi,.flv,.wmv">
+            <p id="dubFileInfo" class="hint">MP4, MOV, MKV, WebM, AVI, MP3, M4A or WAV. Must contain audible speech.</p>
+            <div class="two-cols">
+              <div><label class="field-label" for="dubSource">SOURCE LANGUAGE</label><select id="dubSource"><option value="te-IN" selected>Telugu</option><option value="ta-IN">Tamil</option><option value="hi-IN">Hindi</option><option value="en-IN">English</option><option value="auto">Auto detect</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option></select></div>
+              <div><label class="field-label" for="dubTarget">TARGET LANGUAGE</label><select id="dubTarget"><option value="ta-IN" selected>Tamil</option><option value="te-IN">Telugu</option><option value="hi-IN">Hindi</option><option value="en-IN">English</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="bn-IN">Bengali</option><option value="mr-IN">Marathi</option><option value="gu-IN">Gujarati</option><option value="pa-IN">Punjabi</option><option value="or-IN">Odia</option><option value="as-IN">Assamese</option></select></div>
+            </div>
+            <div class="two-cols">
+              <div><label class="field-label" for="dubSpeakers">NUMBER OF SPEAKERS</label><select id="dubSpeakers"><option value="1" selected>1 speaker</option><option value="2">2 speakers</option><option value="3">3 speakers</option><option value="4">4 speakers</option><option value="-1">Auto detect</option></select></div>
+              <div class="check-wrap"><label><input id="dubVoice" type="checkbox" checked> Preserve original voices</label></div>
+            </div>
+            <label class="field-label" for="dubExports">OUTPUTS</label>
+            <select id="dubExports" multiple size="3"><option value="video" selected>Dubbed video (MP4)</option><option value="audio">Dubbed audio (WAV)</option><option value="srt">Subtitles (SRT)</option></select>
+            <p class="hint">Select one or more output formats. Dubbing is charged by source duration × target languages.</p>
+            <button id="startDubbing" class="primary-btn">🎙 Start dubbing</button>
+            <p class="hint cost-note">Pay-as-you-go reference: ₹40/min per target language. Check your Sarvam credits before starting.</p>
+          </section>
+          <section class="panel output-panel">
+            <div class="section-title"><span>02</span><div><h2>Dubbing result</h2><p>Track progress and download completed files.</p></div></div>
+            <div id="dubEmpty" class="empty-state"><div class="empty-icon">♫</div><h3>Your dubbed media appears here</h3><p>Choose a source file and press Start dubbing.</p></div>
+            <div id="dubProgress" class="progress-state hidden"><div class="spinner"></div><h3 id="dubProgressTitle">Creating dubbing job…</h3><p id="dubProgressText">Preparing your upload.</p><div class="progress-track"><span></span></div><small id="dubJobId"></small></div>
+            <div id="dubError" class="error-state hidden"><b>Dubbing failed</b><p id="dubErrorText"></p><button id="dubRetry" class="secondary-btn">Try again</button></div>
+            <div id="dubResults" class="hidden"><p id="dubFinalStatus" class="hint"></p><div id="dubDownloads" class="dub-downloads"></div></div>
           </section>
         </div>
       </section>

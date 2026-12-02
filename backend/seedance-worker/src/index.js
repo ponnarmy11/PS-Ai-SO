@@ -21,7 +21,7 @@ const FAL_MODELS = {
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Sarvam-Upload-Url",
   "Content-Type": "application/json; charset=utf-8",
 };
 
@@ -106,7 +106,7 @@ async function proxyFalRequest(request, endpoint, requestId, action, falKey) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
 
     const url = new URL(request.url);
@@ -165,6 +165,79 @@ export default {
         return proxyFalRequest(request, endpoint, parts[5], parts[6], falKey);
       }
       return json({ error: "Unsupported fal route." }, 404);
+    }
+
+    // Sarvam AI Dubbing routes. SARVAM_API_KEY is a Cloudflare Worker secret.
+    if (parts[1] === "dubbing") {
+      if (!env.SARVAM_API_KEY) return json({ error: "Sarvam API is not configured on the Worker. Add SARVAM_API_KEY as a Worker secret." }, 503);
+      const jobId = parts[3];
+      const sarvamHeaders = { "api-subscription-key": env.SARVAM_API_KEY };
+      const upstreamBase = "https://api.sarvam.ai/dubbing";
+
+      if (request.method === "POST" && parts.length === 3 && parts[2] === "jobs") {
+        let input;
+        try { input = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+        const allowedTargets = ["as-IN","bn-IN","gu-IN","hi-IN","kn-IN","ml-IN","mr-IN","or-IN","pa-IN","ta-IN","te-IN"];
+        const allowedExports = ["video","audio","audio_vocals","srt","vtt"];
+        if (!input || typeof input.src_lang !== "string" || !Array.isArray(input.target_langs) ||
+            !input.target_langs.length || input.target_langs.some(x => !allowedTargets.includes(x)) ||
+            input.target_langs.includes(input.src_lang) ||
+            !Array.isArray(input.export_options) || !input.export_options.length ||
+            input.export_options.some(x => !allowedExports.includes(x))) {
+          return json({ error: "Invalid source/target language or export format." }, 400);
+        }
+        const payload = {
+          src_lang: input.src_lang,
+          target_langs: input.target_langs,
+          export_options: input.export_options,
+          voice_cloning: input.voice_cloning !== false,
+          num_speakers: Number.isInteger(input.num_speakers) ? input.num_speakers : 1,
+          job_name: typeof input.job_name === "string" ? input.job_name.slice(0, 120) : "PS AI Studio dubbing",
+          editor_flow: false
+        };
+        const upstream = await fetch(upstreamBase + "/jobs", {
+          method: "POST",
+          headers: { ...sarvamHeaders, "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        return new Response(await upstream.text(), { status: upstream.status, headers: corsHeaders });
+      }
+
+      if (request.method === "POST" && parts.length === 5 && parts[2] === "jobs" && parts[4] === "upload" &&
+          typeof jobId === "string" && /^dub_[A-Za-z0-9_-]+$/.test(jobId)) {
+        const uploadUrl = request.headers.get("X-Sarvam-Upload-Url") || "";
+        let parsed;
+        try { parsed = new URL(uploadUrl); } catch { return json({ error: "Missing or invalid Sarvam upload URL." }, 400); }
+        if (parsed.protocol !== "https:" || parsed.hostname !== "api.sarvam.ai" ||
+            !parsed.pathname.startsWith("/dubbing/uploads/")) {
+          return json({ error: "Upload URL did not match the expected Sarvam signed upload URL." }, 400);
+        }
+        const headers = {
+          "Content-Type": request.headers.get("Content-Type") || "application/octet-stream",
+          "x-ms-blob-type": "BlockBlob"
+        };
+        const length = request.headers.get("Content-Length");
+        if (length) headers["Content-Length"] = length;
+        const upstream = await fetch(parsed.toString(), { method: "PUT", headers, body: request.body });
+        const body = await upstream.text();
+        if (!upstream.ok) return json({ error: "Sarvam media upload failed (HTTP " + upstream.status + "). " + body.slice(0, 700) }, upstream.status);
+        return json({ ok: true, uploaded: true });
+      }
+
+      if (typeof jobId === "string" && /^dub_[A-Za-z0-9_-]+$/.test(jobId)) {
+        let suffix = "";
+        if (request.method === "POST" && parts.length === 5 && parts[4] === "start") suffix = "/start";
+        else if (request.method === "GET" && parts.length === 5 && parts[4] === "live-status") suffix = "/live-status";
+        else if (request.method === "GET" && parts.length === 5 && parts[4] === "export-status") suffix = "/export-status" + (url.search || "?limit=100");
+        if (suffix && (suffix !== "/start" || request.method === "POST")) {
+          const upstream = await fetch(upstreamBase + "/jobs/" + encodeURIComponent(jobId) + suffix, {
+            method: request.method,
+            headers: sarvamHeaders
+          });
+          return new Response(await upstream.text(), { status: upstream.status, headers: corsHeaders });
+        }
+      }
+      return json({ error: "Unsupported Sarvam dubbing route." }, 404);
     }
 
     return json({ error: "Not found" }, 404);
