@@ -1,7 +1,1 @@
-{
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "ps-ai-studio-sarvam",
-  "main": "src/index.js",
-  "compatibility_date": "2026-11-26",
-  "workers_dev": true
-}
+{"$schema":"./node_modules/wrangler/config-schema.json","name":"ps-ai-studio-sarvam","main":"src/index.js","compatibility_date":"2026-11-26","workers_dev":true,"keep_vars":true,"secrets":{"required":["SARVAM_API_KEY"]}}
