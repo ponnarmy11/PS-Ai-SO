@@ -21,7 +21,7 @@ const FAL_MODELS = {
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Sarvam-Upload-Url",
   "Content-Type": "application/json; charset=utf-8",
 };
 
@@ -106,7 +106,7 @@ async function proxyFalRequest(request, endpoint, requestId, action, falKey) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
 
     const url = new URL(request.url);
