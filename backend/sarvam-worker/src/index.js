@@ -31,7 +31,11 @@ export default {
       return json({ error: "Sarvam API is not configured. Add SARVAM_API_KEY as a secret to the ps-ai-studio-sarvam Worker." }, 503);
     }
 
-    const headers = { "api-subscription-key": env.SARVAM_API_KEY };
+    const apiKey = typeof env.SARVAM_API_KEY === "string" ? env.SARVAM_API_KEY.trim() : "";
+    if (!apiKey) {
+      return json({ error: "SARVAM_API_KEY is present but empty. Set it as a Secret in the Production environment and deploy the Worker." }, 503);
+    }
+    const headers = { "api-subscription-key": apiKey };
     const base = "https://api.sarvam.ai/dubbing";
 
     if (request.method === "POST" && parts.length === 3 && parts[2] === "jobs") {
@@ -59,7 +63,14 @@ export default {
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      return new Response(await upstream.text(), { status: upstream.status, headers: corsHeaders });
+      const responseBody = await upstream.text();
+      const responseHeaders = new Headers(corsHeaders);
+      const requestId = upstream.headers.get("x-request-id") || upstream.headers.get("x-correlation-id");
+      if (requestId) {
+        responseHeaders.set("X-Sarvam-Request-Id", requestId);
+        responseHeaders.set("Access-Control-Expose-Headers", "X-Sarvam-Request-Id");
+      }
+      return new Response(responseBody, { status: upstream.status, headers: responseHeaders });
     }
 
     const jobId = parts[3];
