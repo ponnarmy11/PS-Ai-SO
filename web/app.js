@@ -16,6 +16,7 @@ function setStatus(text, ok=false){ $("connection").textContent=(ok?"● ":"● 
 function setView(name){
   $("createView").classList.toggle("hidden",name!=="create");
   $("historyView").classList.toggle("hidden",name!=="history");
+  $("dubbingView").classList.toggle("hidden",name!=="dubbing");
   document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
   if(name==="history") renderHistory();
 }
@@ -51,3 +52,110 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 function escapeAttr(s){return escapeHtml(s);}
 $("clearHistory").addEventListener("click",()=>{localStorage.removeItem("psai_history");renderHistory();});
 setStatus("API key required");
+
+// Sarvam AI Dubbing — separate workflow; existing video generation remains unchanged.
+let dubPollTimer = null;
+let lastDubSettings = null;
+const DUB_WORKER = WORKER_DEFAULT;
+function showDubState(which) {
+  ["dubEmpty","dubProgress","dubError","dubResults"].forEach(id => $(id).classList.toggle("hidden", id !== which));
+}
+function showDubError(message) {
+  if (dubPollTimer) clearTimeout(dubPollTimer);
+  showDubState("dubError");
+  $("dubErrorText").textContent = message;
+  $("startDubbing").disabled = false;
+  $("startDubbing").textContent = "🎙 Start dubbing";
+}
+async function dubJson(response) {
+  const raw = await response.text();
+  let data;
+  try { data = JSON.parse(raw); } catch { throw new Error("Dubbing Worker returned an invalid response (HTTP " + response.status + ")."); }
+  if (!response.ok) throw new Error(data.error || data.message || ("HTTP " + response.status));
+  return data;
+}
+async function dubApi(path, options = {}) {
+  return dubJson(await fetch(DUB_WORKER + path, options));
+}
+$("dubFile").addEventListener("change", () => {
+  const file = $("dubFile").files?.[0];
+  $("dubFileInfo").textContent = file ? file.name + " · " + (file.size / 1048576).toFixed(1) + " MB" : "MP4, MOV, MKV, WebM, AVI, MP3, M4A or WAV. Must contain audible speech.";
+});
+async function startDubbing() {
+  const file = $("dubFile").files?.[0];
+  if (!file) { showDubError("Choose a video or audio file first."); return; }
+  if (file.size > 95 * 1024 * 1024) { showDubError("For this first release, keep the file under 95 MB. Larger files need a direct-storage upload flow."); return; }
+  const source = $("dubSource").value, target = $("dubTarget").value;
+  if (source === target) { showDubError("Source and target languages must be different."); return; }
+  const formats = Array.from($("dubExports").selectedOptions).map(x => x.value);
+  if (!formats.length) { showDubError("Select at least one output format."); return; }
+  lastDubSettings = {file, source, target, formats};
+  $("startDubbing").disabled = true;
+  $("startDubbing").textContent = "Submitting…";
+  showDubState("dubProgress");
+  $("dubProgressTitle").textContent = "Creating dubbing job…";
+  $("dubProgressText").textContent = "Connecting securely to Sarvam AI.";
+  $("dubJobId").textContent = "";
+  try {
+    const created = await dubApi("/v1/dubbing/jobs", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        src_lang: source,
+        target_langs: [target],
+        export_options: formats,
+        voice_cloning: $("dubVoice").checked,
+        num_speakers: Number($("dubSpeakers").value),
+        job_name: file.name,
+        editor_flow: false
+      })
+    });
+    const data = created.data || created;
+    const jobId = data.job_id;
+    const uploadUrl = data.upload_url;
+    if (!jobId || !uploadUrl) throw new Error("Sarvam did not return the required job ID and upload URL.");
+    $("dubJobId").textContent = "Job ID: " + jobId;
+    $("dubProgressTitle").textContent = "Uploading media…";
+    $("dubProgressText").textContent = "Uploading " + file.name + " (" + (file.size/1048576).toFixed(1) + " MB).";
+    await dubApi("/v1/dubbing/jobs/" + encodeURIComponent(jobId) + "/upload", {
+      method: "POST",
+      headers: {"X-Sarvam-Upload-Url": uploadUrl, "Content-Type": file.type || "application/octet-stream"},
+      body: file
+    });
+    $("dubProgressTitle").textContent = "Starting dubbing…";
+    await dubApi("/v1/dubbing/jobs/" + encodeURIComponent(jobId) + "/start", {method:"POST"});
+    $("dubProgressTitle").textContent = "Dubbing in progress";
+    $("dubProgressText").textContent = "Sarvam is translating and generating the selected outputs.";
+    pollDubbing(jobId);
+  } catch (error) {
+    showDubError(error.message);
+  }
+}
+async function pollDubbing(jobId) {
+  if (dubPollTimer) clearTimeout(dubPollTimer);
+  try {
+    const live = await dubApi("/v1/dubbing/jobs/" + encodeURIComponent(jobId) + "/live-status");
+    const data = live.data || live;
+    const status = String(data.status || "processing").toLowerCase();
+    const progress = Number(data.progress);
+    $("dubProgressText").textContent = (Number.isFinite(progress) ? progress + "% · " : "") + (data.current_step_label || status);
+    if (["failed","deleted"].includes(status)) throw new Error(data.error_message || ("Sarvam job status: " + status));
+    if (["completed","partial_failure"].includes(status)) {
+      const exportsResult = await dubApi("/v1/dubbing/jobs/" + encodeURIComponent(jobId) + "/export-status?limit=100");
+      const exports = (exportsResult.data || exportsResult).exports || [];
+      const completed = exports.filter(item => item.status === "completed" && item.download_url);
+      if (completed.length) {
+        $("dubFinalStatus").textContent = status === "partial_failure" ? "Some outputs failed; completed files are available below." : "Dubbing completed. Download your files:";
+        $("dubDownloads").innerHTML = completed.map(item => '<div class="dub-download"><b>' + escapeHtml(item.target_language + " · " + item.export_type.toUpperCase()) + '</b><a class="secondary-btn" href="' + escapeAttr(item.download_url) + '" target="_blank" rel="noopener">↓ Download</a></div>').join("");
+        showDubState("dubResults");
+        $("startDubbing").disabled = false;
+        $("startDubbing").textContent = "🎙 Start dubbing";
+        return;
+      }
+      $("dubProgressTitle").textContent = "Preparing downloadable files…";
+    }
+    dubPollTimer = setTimeout(() => pollDubbing(jobId), 12000);
+  } catch (error) { showDubError(error.message); }
+}
+$("startDubbing").addEventListener("click", startDubbing);
+$("dubRetry").addEventListener("click", () => { if (lastDubSettings) startDubbing(); });
