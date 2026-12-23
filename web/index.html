@@ -14,7 +14,8 @@
   </header>
   <main class="layout">
     <aside class="sidebar">
-      <button class="nav active" data-tab="create">✦ <span>Create</span></button>
+      <button class="nav active" data-tab="create">✦ <span>Video</span></button>
+      <button class="nav" data-tab="image">▧ <span>Image</span></button>
       <button class="nav" data-tab="history">◷ <span>History</span></button>
       <button class="nav" data-tab="dubbing">🎙 <span>AI Dubbing</span></button>
       <div class="side-note"><b>VIDEO STUDIO</b><p>Generate videos from a prompt or a reference image.</p></div>
@@ -61,6 +62,32 @@
         </div>
       </section>
 
+      <section id="imageView" class="hidden">
+        <div class="page-heading"><div><p class="eyebrow">AI IMAGE WORKSPACE</p><h1>Create an image</h1><p class="muted">Generate images with MiniMax or Qwen Image.</p></div><span class="pill">● IMAGE GENERATION</span></div>
+        <div class="studio-grid">
+          <section class="panel composer">
+            <div class="section-title"><span>01</span><div><h2>Image setup</h2><p>Choose a provider, model and composition.</p></div></div>
+            <label class="field-label" for="imageProvider">PROVIDER</label>
+            <select id="imageProvider"><option value="minimax">MiniMax · image-01</option><option value="qwen">Qwen Image</option></select>
+            <div id="qwenModelWrap" class="hidden"><label class="field-label" for="qwenModel">QWEN MODEL</label><select id="qwenModel"><option value="qwen-image-3.0">Qwen Image 3.0</option><option value="qwen-image-3.0-pro">Qwen Image 3.0 Pro</option><option value="qwen-image-2.1-turbo">Qwen Image 2.1 Turbo</option><option value="qwen-image-2.1-pro">Qwen Image 2.1 Pro</option></select></div>
+            <label class="field-label" for="imagePrompt">IMAGE PROMPT</label>
+            <textarea id="imagePrompt" rows="6" maxlength="4500" placeholder="Describe the subject, visual style, composition, lighting and details..."></textarea>
+            <div class="two-cols">
+              <div><label class="field-label" for="imageRatio">ASPECT RATIO</label><select id="imageRatio"><option>1:1</option><option>16:9</option><option>9:16</option><option>4:3</option><option>3:2</option><option>2:3</option><option>3:4</option><option>21:9</option></select></div>
+              <div id="qwenSizeWrap" class="hidden"><label class="field-label" for="qwenSize">OUTPUT SIZE</label><select id="qwenSize"><option value="auto">Auto</option><option value="1024x1024">1024 × 1024</option><option value="1024x1536">1024 × 1536</option><option value="1536x1024">1536 × 1024</option><option value="720x1280">720 × 1280</option><option value="1280x720">1280 × 720</option></select></div>
+            </div>
+            <button id="generateImage" class="primary-btn">✦ Generate image</button>
+            <p class="hint cost-note">Image generation may consume provider credits. No request is sent until you press Generate.</p>
+          </section>
+          <section class="panel output-panel">
+            <div class="section-title"><span>02</span><div><h2>Image result</h2><p>Generated image appears here.</p></div></div>
+            <div id="imageEmpty" class="empty-state"><div class="empty-icon">▧</div><h3>Your image appears here</h3><p>Enter a prompt and select Generate image.</p></div>
+            <div id="imageProgress" class="progress-state hidden"><div class="spinner"></div><h3>Generating image…</h3><p id="imageProgressText">Sending request to provider.</p></div>
+            <div id="imageError" class="error-state hidden"><b>Image generation failed</b><p id="imageErrorText"></p></div>
+            <div id="imageResult" class="video-state hidden"><img id="generatedImage" alt="Generated image" style="width:100%;height:auto;border-radius:12px"><div class="video-actions"><a id="downloadImage" class="secondary-btn" target="_blank" rel="noopener">↗ Open image</a><button id="newImage" class="secondary-btn">New image</button></div><p class="hint">Provider image URLs are temporary. Save the image promptly.</p></div>
+          </section>
+        </div>
+      </section>
       <section id="dubbingView" class="hidden">
         <div class="page-heading"><div><p class="eyebrow">SARVAM AI WORKSPACE</p><h1>AI Dubbing</h1><p class="muted">Translate video or audio while preserving the original speakers’ voices.</p></div><span class="pill">● SARVAM API</span></div>
         <div class="studio-grid">
@@ -106,6 +133,17 @@
       <p class="hint">The key stays in this page's memory and is not saved to browser storage. It is sent to your PS AI Studio Worker to authorize requests.</p>
       <label class="field-label" for="workerUrl">WORKER API URL</label>
       <input id="workerUrl" type="url" value="https://ps-ai-studio-seedance.ps-ai-studio.workers.dev">
+      <hr class="divider">
+      <p class="eyebrow">IMAGE PROVIDERS</p>
+      <label class="field-label" for="minimaxKey">MINIMAX API KEY</label>
+      <input id="minimaxKey" type="password" autocomplete="off" placeholder="MiniMax API key">
+      <label class="field-label" for="qwenKey">QWEN MODEL STUDIO API KEY</label>
+      <input id="qwenKey" type="password" autocomplete="off" placeholder="Singapore-region Qwen API key">
+      <label class="field-label" for="qwenWorkspace">QWEN SINGAPORE WORKSPACE ID</label>
+      <input id="qwenWorkspace" type="text" autocomplete="off" placeholder="Workspace ID from Model Studio">
+      <p class="hint">Image provider keys remain in this page's memory only. Qwen requires a Singapore-region key and matching Workspace ID.</p>
+      <button type="button" id="saveImageSettings" class="secondary-btn">Save image provider settings</button>
+      <p id="imageSettingsMessage" class="hint"></p>
       <div class="dialog-actions"><button type="button" id="testConnection" class="secondary-btn">Test connection</button><button type="button" id="saveSettings" class="primary-btn compact">Save settings</button></div>
       <p id="settingsMessage" class="hint"></p>
     </form>
