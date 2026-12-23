@@ -1,0 +1,40 @@
+name: Phase 1 Web Validation
+
+on:
+  push:
+    branches:
+      - feat/phase1-web-ui-completion
+    paths:
+      - "web/**"
+      - "backend/seedance-worker/**"
+      - ".github/workflows/phase1-validate.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "backend/seedance-worker/**"
+      - ".github/workflows/phase1-validate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check web JavaScript syntax
+        run: |
+          node --check web/app.js
+          node --check web/image.js
+      - name: Check Worker JavaScript syntax
+        run: node --check --input-type=module < backend/seedance-worker/src/index.js
+      - name: Check required web assets
+        run: |
+          test -s web/index.html
+          test -s web/styles.css
+          test -s web/app.js
+          test -s web/image.js

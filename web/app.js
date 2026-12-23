@@ -15,6 +15,7 @@ const modelConfig = {
 function setStatus(text, ok=false){ $("connection").textContent=(ok?"● ":"● ")+text; $("connection").style.color=ok?"#75d7bd":"#e6b477"; }
 function setView(name){
   $("createView").classList.toggle("hidden",name!=="create");
+  $("imageView").classList.toggle("hidden",name!=="image");
   $("historyView").classList.toggle("hidden",name!=="history");
   $("dubbingView").classList.toggle("hidden",name!=="dubbing");
   document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
@@ -56,7 +57,7 @@ setStatus("API key required");
 // Sarvam AI Dubbing — separate workflow; existing video generation remains unchanged.
 let dubPollTimer = null;
 let lastDubSettings = null;
-const DUB_WORKER = WORKER_DEFAULT;
+const DUB_WORKER = "https://ps-ai-studio-sarvam.ps-ai-studio.workers.dev";
 function showDubState(which) {
   ["dubEmpty","dubProgress","dubError","dubResults"].forEach(id => $(id).classList.toggle("hidden", id !== which));
 }
