@@ -56,7 +56,7 @@ setStatus("API key required");
 // Sarvam AI Dubbing — separate workflow; existing video generation remains unchanged.
 let dubPollTimer = null;
 let lastDubSettings = null;
-const DUB_WORKER = WORKER_DEFAULT;
+const DUB_WORKER = "https://ps-ai-studio-sarvam.ps-ai-studio.workers.dev";
 function showDubState(which) {
   ["dubEmpty","dubProgress","dubError","dubResults"].forEach(id => $(id).classList.toggle("hidden", id !== which));
 }
