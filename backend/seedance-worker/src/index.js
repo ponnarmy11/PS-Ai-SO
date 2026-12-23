@@ -118,8 +118,9 @@ export default {
 
     // Sarvam uses the server-side SARVAM_API_KEY secret; it must not require a user fal.ai key.
     const isSarvamDubbing = parts[1] === "dubbing";
-    const falKey = isSarvamDubbing ? null : getFalKey(request);
-    if (!isSarvamDubbing && !falKey) return json({ error: "Missing user fal API key. Send Authorization: Bearer <FAL_KEY>." }, 401);
+    const isImageGeneration = parts[1] === "image";
+    const falKey = (isSarvamDubbing || isImageGeneration) ? null : getFalKey(request);
+    if (!isSarvamDubbing && !isImageGeneration && !falKey) return json({ error: "Missing user fal API key. Send Authorization: Bearer <FAL_KEY>." }, 401);
 
     // Keep the original Seedance routes compatible.
     if (parts[1] === "seedance") {
@@ -240,6 +241,53 @@ export default {
         }
       }
       return json({ error: "Unsupported Sarvam dubbing route." }, 404);
+    }
+
+    // Prompt-to-image proxy. Provider keys are supplied per request and never stored by this Worker.
+    if (parts[1] === "image" && request.method === "POST" && parts.length === 3) {
+      let input;
+      try { input = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+      if (!validPrompt(input?.prompt) || input.prompt.length > 4500) {
+        return json({ error: "Prompt is required (maximum 4,500 characters)." }, 400);
+      }
+      const providerKey = (request.headers.get("X-Provider-Key") || "").trim();
+      if (!providerKey || providerKey.length > 512) return json({ error: "Missing provider API key." }, 401);
+      const provider = parts[2];
+      let endpoint, payload, headers = { "Content-Type": "application/json", Authorization: "Bearer " + providerKey };
+      if (provider === "minimax") {
+        payload = {
+          model: "image-01",
+          prompt: input.prompt,
+          aspect_ratio: ["1:1","16:9","4:3","3:2","2:3","3:4","9:16","21:9"].includes(input.aspect_ratio) ? input.aspect_ratio : "1:1",
+          response_format: "url",
+          n: 1,
+          prompt_optimizer: input.prompt_optimizer !== false
+        };
+        endpoint = "https://api.minimax.io/v1/image_generation";
+      } else if (provider === "qwen") {
+        const workspace = (request.headers.get("X-Qwen-Workspace") || "").trim();
+        if (!/^[A-Za-z0-9_-]{3,80}$/.test(workspace)) {
+          return json({ error: "Enter your Singapore Model Studio Workspace ID in Settings." }, 400);
+        }
+        const model = ["qwen-image-3.0-pro","qwen-image-3.0","qwen-image-2.1-pro","qwen-image-2.1-turbo"].includes(input.model) ? input.model : "qwen-image-3.0";
+        payload = {
+          model,
+          prompt: input.prompt,
+          size: ["1024x1024","1024x1536","1536x1024","720x1280","1280x720","auto"].includes(input.size) ? input.size : "auto",
+          n: 1,
+          response_format: "url",
+          prompt_extend: true
+        };
+        endpoint = "https://" + workspace + ".ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/images/generations";
+      } else {
+        return json({ error: "Unsupported image provider." }, 404);
+      }
+      const upstream = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(payload) });
+      const body = await upstream.text();
+      const responseHeaders = new Headers(corsHeaders);
+      const requestId = upstream.headers.get("x-request-id");
+      if (requestId) responseHeaders.set("X-Provider-Request-Id", requestId);
+      return new Response(body, { status: upstream.status, headers: responseHeaders });
     }
 
     return json({ error: "Not found" }, 404);
