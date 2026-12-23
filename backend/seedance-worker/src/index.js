@@ -21,7 +21,7 @@ const FAL_MODELS = {
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Sarvam-Upload-Url",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Sarvam-Upload-Url, X-Provider-Key, X-Qwen-Workspace",
   "Content-Type": "application/json; charset=utf-8",
 };
 
