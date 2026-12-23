@@ -68,7 +68,7 @@
           <section class="panel composer">
             <div class="section-title"><span>01</span><div><h2>Image setup</h2><p>Choose a provider, model and composition.</p></div></div>
             <label class="field-label" for="imageProvider">PROVIDER</label>
-            <select id="imageProvider"><option value="minimax">MiniMax · image-01</option><option value="qwen">Qwen Image</option></select>
+            <select id="imageProvider"><option value="minimax">MiniMax · image-01 (legacy endpoint)</option><option value="qwen">Qwen Image</option></select>
             <div id="qwenModelWrap" class="hidden"><label class="field-label" for="qwenModel">QWEN MODEL</label><select id="qwenModel"><option value="qwen-image-3.0">Qwen Image 3.0</option><option value="qwen-image-3.0-pro">Qwen Image 3.0 Pro</option><option value="qwen-image-2.1-turbo">Qwen Image 2.1 Turbo</option><option value="qwen-image-2.1-pro">Qwen Image 2.1 Pro</option></select></div>
             <label class="field-label" for="imagePrompt">IMAGE PROMPT</label>
             <textarea id="imagePrompt" rows="6" maxlength="4500" placeholder="Describe the subject, visual style, composition, lighting and details..."></textarea>
@@ -77,7 +77,7 @@
               <div id="qwenSizeWrap" class="hidden"><label class="field-label" for="qwenSize">OUTPUT SIZE</label><select id="qwenSize"><option value="auto">Auto</option><option value="1024x1024">1024 × 1024</option><option value="1024x1536">1024 × 1536</option><option value="1536x1024">1536 × 1024</option><option value="720x1280">720 × 1280</option><option value="1280x720">1280 × 720</option></select></div>
             </div>
             <button id="generateImage" class="primary-btn">✦ Generate image</button>
-            <p class="hint cost-note">Image generation may consume provider credits. No request is sent until you press Generate.</p>
+            <p class="hint cost-note">MiniMax currently uses its documented legacy image-01 endpoint; the newer H3-Image API schema still needs verification. Generation may consume credits. No request is sent until you press Generate.</p>
           </section>
           <section class="panel output-panel">
             <div class="section-title"><span>02</span><div><h2>Image result</h2><p>Generated image appears here.</p></div></div>
